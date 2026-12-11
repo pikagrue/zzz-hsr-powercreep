@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
 </head>
@@ -41,6 +41,7 @@
 
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="trajectories" role="tab" aria-selected="true">Boss HP Trajectories</button>
+      <button class="tab" data-tab="mechanics" role="tab" aria-selected="false">Hidden Mechanics &amp; eHP</button>
       <button class="tab" data-tab="analytics" role="tab" aria-selected="false">DPS Checks &amp; Debut Creep</button>
       <button class="tab" data-tab="leaderboard" role="tab" aria-selected="false">Inflation Table &amp; Momentum</button>
       <button class="tab" data-tab="comparison" role="tab" aria-selected="false">ZZZ vs. HSR Benchmarks</button>
@@ -98,6 +99,73 @@
         </div>
       </section>
 
+      <!-- TAB: HIDDEN MECHANICS & EFFECTIVE HP -->
+      <section class="tab-panel" id="tab-mechanics">
+        <div class="insight-grid">
+          <div class="insight-card ic-cyan">
+            <div class="ic-tag">DEFENSE ILLUSION (476.4 DEF)</div>
+            <h3>Half-DEF Bosses Take +37.5% More Damage</h3>
+            <p><strong>Creator (338M)</strong>, <strong>Vesper (344M)</strong>, and <strong>Sanguine Sweeper (290M)</strong> have <code>476.4 DEF</code> instead of standard <code>952.8 DEF</code>. Normalized for Attack/Anomaly teams, their true eHP is only <strong>211M–250M</strong>—less than Typhon or Kusarikku!</p>
+          </div>
+          <div class="insight-card ic-danger">
+            <div class="ic-tag">HIGH-DEF WALL (1,588 DEF)</div>
+            <h3>Wandering Hunter Is a Hidden 238M eHP Tank</h3>
+            <p><strong>Wandering Hunter</strong> has <code>1,588 DEF</code> (1.67× standard), cutting Attack/Anomaly damage by <strong>−26.7%</strong>. Its 174.5M raw HP feels like <strong>238M eHP</strong> without DEF-shred—while DEF-ignoring Rupture/Sheer Force teams bypass it completely.</p>
+          </div>
+          <div class="insight-card ic-amber">
+            <div class="ic-tag">STUN / DAZE CREEP (+65%)</div>
+            <h3>Daze Bars Inflated From 14.1k → 23.3k</h3>
+            <p>1.4 bosses sat at <code>14.1k–16.6k</code> Stun; 3.x bosses reach <code>21.0k–23.3k</code> (<strong>Girtablullu 2</strong>). Even existing boss <strong>Ye Shiyuan</strong> was silently buffed <code>14,068 → 17,585</code> (<strong>+25% Stun</strong>) in 3.4!</p>
+          </div>
+          <div class="insight-card ic-hsr">
+            <div class="ic-tag">STEALTH ANOMALY NERF (0% → +10%)</div>
+            <h3>Retroactive +10% Anomaly Threshold Across DA</h3>
+            <p>Classic 1.4–2.0 bosses debuted at <code>0%</code> bonus Anomaly buildup threshold and were retroactively bumped to <code>+10%</code> from 2.2 onward (while <strong>Infernal Revenant</strong> briefly debuted at <code>+25%</code> before dropping to <code>+10%</code>).</p>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Raw HP (Rupture / Sheer Force) vs. Standard-DEF Effective HP (Attack / Anomaly)</h2>
+              <p class="panel-desc">Lv.70 ZZZ DEF formula: <code>794 / (794 + DEF)</code> normalized against standard <code>952.8 DEF</code> (0.4545 mult). Spot the real tankiest bosses for your team archetype.</p>
+            </div>
+            <button class="btn btn-secondary btn-sm export-png-btn" data-chart="ehp" type="button">Save PNG</button>
+          </div>
+          <div class="chart-container chart-bar-tall">
+            <canvas id="ehpChart"></canvas>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Stun / Daze Threshold by Boss (Latest)</h2>
+                <p class="panel-desc">Higher Daze bars mean fewer Stun windows inside the 180s timer.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm export-png-btn" data-chart="stun" type="button">Save PNG</button>
+            </div>
+            <div class="chart-container chart-med">
+              <canvas id="stunChart"></canvas>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Exact 29-Bar Score Curve (<code>boss_adjust</code>)</h2>
+                <p class="panel-desc">Bars 1–12 give 16,000 dmg pts for only 23.3% of total HP; bars 21–29 cost <strong>2.8× more HP per score point</strong>.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm export-png-btn" data-chart="scoreCurve" type="button">Save PNG</button>
+            </div>
+            <div class="chart-container chart-med">
+              <canvas id="scoreCurveChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- TAB 2: DPS CHECKS & DEBUT HP CREEP -->
       <section class="tab-panel" id="tab-analytics">
         <div class="panel-card">
@@ -119,7 +187,7 @@
           <div class="panel-header">
             <div>
               <h2>Deadly Assault 180s Team DPS Check Simulator</h2>
-              <p class="panel-desc">Translates abstract boss HP into real team DPS required over the 3-minute (180s) fight for both <strong>3★ (20,000 pts)</strong> and <strong>Full Kill (65k / 100% HP)</strong>.</p>
+              <p class="panel-desc">Uses the exact mined 29-bar <code>boss_adjust</code> curve over the 180s timer. Compare <strong>Attack/Anomaly (Standard-DEF eHP)</strong> vs. <strong>Rupture (Raw HP)</strong>—note how 5,000 Performance Points cuts 3★ HP required by <strong>22.0%</strong>!</p>
             </div>
             <div class="chart-toolbar">
               <div class="control-group">
@@ -130,23 +198,32 @@
                 <label for="dpsGoalSelect">Goal Preset</label>
                 <select id="dpsGoalSelect">
                   <option value="20000" selected>3★ Clear (20,000 pts)</option>
+                  <option value="30000">30,000 pts Score</option>
                   <option value="40000">40,000 pts Score</option>
                   <option value="65000">Full Boss Kill (65,000 pts)</option>
                 </select>
               </div>
+              <div class="control-group">
+                <label for="dpsArchetypeSelect">Team Archetype</label>
+                <select id="dpsArchetypeSelect">
+                  <option value="ehp" selected>Attack / Anomaly (DEF-Adjusted eHP)</option>
+                  <option value="raw">Rupture / Sheer Force (Ignores DEF)</option>
+                </select>
+              </div>
             </div>
           </div>
+          <div id="exactBarSummary" class="hint-text" style="margin-bottom:12px;color:var(--zzz)"></div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Boss Name</th>
-                  <th>Era</th>
-                  <th class="num">Debut DPS (Kill)</th>
-                  <th class="num">Latest DPS (Kill)</th>
-                  <th class="num">Est. Goal HP</th>
+                  <th>DEF Tier</th>
+                  <th class="num">Stun / Anom</th>
+                  <th class="num">Latest Kill DPS</th>
+                  <th class="num">Exact Goal HP</th>
                   <th class="num">Goal Team DPS</th>
-                  <th class="num">DPS Creep vs Debut</th>
+                  <th class="num">Creep vs Debut</th>
                 </tr>
               </thead>
               <tbody id="dpsTableBody"></tbody>
@@ -376,7 +453,7 @@
 
   <div class="toast hidden" id="toast"></div>
 
-  <script src="./data/powercreep-data.js"></script>
-  <script src="./app.js"></script>
+  <script src="./data/powercreep-data.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>

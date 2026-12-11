@@ -51,7 +51,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 170693326,
           "patch": "2.5"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 16647.4,
+      "stunLatest": 16647.4,
+      "anomInitial": 0,
+      "anomLatest": 10
     },
     {
       "id": "pompey",
@@ -75,7 +80,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 83100698,
           "patch": "2.0"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 16647.4,
+      "stunLatest": 16647.4,
+      "anomInitial": 0,
+      "anomLatest": 0
     },
     {
       "id": "marionette",
@@ -119,7 +129,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 194466335,
           "patch": "3.0"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 14328.0,
+      "stunLatest": 14328.0,
+      "anomInitial": 0,
+      "anomLatest": 10
     },
     {
       "id": "typhon",
@@ -154,7 +169,12 @@ window.__POWERCREEP_DATA__ = {
           "patch": "3.4",
           "seasonId": 690531
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 14328.0,
+      "stunLatest": 14328.0,
+      "anomInitial": 0,
+      "anomLatest": 10
     },
     {
       "id": "deb",
@@ -178,7 +198,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 190295458,
           "patch": "3.1"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 14078.8,
+      "stunLatest": 14078.8,
+      "anomInitial": 0,
+      "anomLatest": 0
     },
     {
       "id": "notorious-deb",
@@ -222,7 +247,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 219403717,
           "patch": "3.1"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 15486.5,
+      "stunLatest": 15486.5,
+      "anomInitial": 0,
+      "anomLatest": 10
     },
     {
       "id": "ucc",
@@ -271,7 +301,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 232827930,
           "patch": "3.3"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 16894.2,
+      "stunLatest": 16894.2,
+      "anomInitial": 0,
+      "anomLatest": 10
     },
     {
       "id": "notorious-pompey",
@@ -310,7 +345,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 148233678,
           "patch": "3.0"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 16647.4,
+      "stunLatest": 16647.4,
+      "anomInitial": 0,
+      "anomLatest": 10
     },
     {
       "id": "miasma-priest",
@@ -349,7 +389,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 182741441,
           "patch": "3.1"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 16647.4,
+      "stunLatest": 16647.4,
+      "anomInitial": 0,
+      "anomLatest": 10
     },
     {
       "id": "miasmic-fiend",
@@ -393,7 +438,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 223304467,
           "patch": "3.2"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 16647.4,
+      "stunLatest": 16647.4,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "the-defiler",
@@ -432,7 +482,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 155604360,
           "patch": "2.8"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 19977.4,
+      "stunLatest": 19977.4,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "wandering-hunter",
@@ -466,7 +521,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 174523862,
           "patch": "2.8"
         }
-      ]
+      ],
+      "def": 1588.0,
+      "stunInitial": 16283.2,
+      "stunLatest": 16283.2,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "ye-shiyuan-the-thrall",
@@ -521,7 +581,12 @@ window.__POWERCREEP_DATA__ = {
           "patch": "3.4",
           "seasonId": 690521
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 14068.0,
+      "stunLatest": 17585.0,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "creator",
@@ -564,7 +629,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 338335399,
           "patch": "3.1"
         }
-      ]
+      ],
+      "def": 476.4,
+      "stunInitial": 18236.0,
+      "stunLatest": 18236.0,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "vesper",
@@ -596,7 +666,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 344416668,
           "patch": "3.3"
         }
-      ]
+      ],
+      "def": 476.4,
+      "stunInitial": 19977.4,
+      "stunLatest": 19977.4,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "sanguine-sweeper",
@@ -615,7 +690,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 289749832,
           "patch": "2.7"
         }
-      ]
+      ],
+      "def": 476.4,
+      "stunInitial": 17876.4,
+      "stunLatest": 17876.4,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "phaethon-scorched-horizon",
@@ -655,7 +735,12 @@ window.__POWERCREEP_DATA__ = {
           "patch": "3.4",
           "seasonId": 690511
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 19540.2,
+      "stunLatest": 19540.2,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "girtablullu",
@@ -685,7 +770,12 @@ window.__POWERCREEP_DATA__ = {
           "patch": "3.4",
           "seasonId": 690521
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 21037.2,
+      "stunLatest": 21037.2,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "girtablullu-2",
@@ -709,7 +799,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 216920240,
           "patch": "3.2"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 23276.8,
+      "stunLatest": 23276.8,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "kusarikku",
@@ -739,7 +834,12 @@ window.__POWERCREEP_DATA__ = {
           "patch": "3.4",
           "seasonId": 690531
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 18934.0,
+      "stunLatest": 18934.0,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "infernal-revenant",
@@ -758,7 +858,12 @@ window.__POWERCREEP_DATA__ = {
           "hp": 196982210,
           "patch": "3.3"
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 20430.9,
+      "stunLatest": 20430.9,
+      "anomInitial": 25,
+      "anomLatest": 10
     },
     {
       "id": "etheric-other-truvia",
@@ -793,7 +898,12 @@ window.__POWERCREEP_DATA__ = {
           "patch": "3.4",
           "seasonId": 690531
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 20430.9,
+      "stunLatest": 20430.9,
+      "anomInitial": 10,
+      "anomLatest": 10
     },
     {
       "id": "newborn-chain",
@@ -817,7 +927,12 @@ window.__POWERCREEP_DATA__ = {
           "patch": "3.4",
           "seasonId": 690521
         }
-      ]
+      ],
+      "def": 952.8,
+      "stunInitial": 19006.8,
+      "stunLatest": 19006.8,
+      "anomInitial": 10,
+      "anomLatest": 10
     }
   ],
   "hardModeSnapshots": [
@@ -936,6 +1051,153 @@ window.__POWERCREEP_DATA__ = {
       "totalMultiplierPct": 436.53,
       "monthlyRatePct": 8.89,
       "notes": "14.00M → 61.10M HP"
+    }
+  ],
+  "bossAdjustBars": [
+    {
+      "hpMult": 0.12,
+      "pts": 1000,
+      "bar": 1
+    },
+    {
+      "hpMult": 0.12,
+      "pts": 1000,
+      "bar": 2
+    },
+    {
+      "hpMult": 0.12,
+      "pts": 1000,
+      "bar": 3
+    },
+    {
+      "hpMult": 0.12,
+      "pts": 1000,
+      "bar": 4
+    },
+    {
+      "hpMult": 0.17,
+      "pts": 1200,
+      "bar": 5
+    },
+    {
+      "hpMult": 0.17,
+      "pts": 1200,
+      "bar": 6
+    },
+    {
+      "hpMult": 0.17,
+      "pts": 1200,
+      "bar": 7
+    },
+    {
+      "hpMult": 0.17,
+      "pts": 1200,
+      "bar": 8
+    },
+    {
+      "hpMult": 0.22,
+      "pts": 1800,
+      "bar": 9
+    },
+    {
+      "hpMult": 0.22,
+      "pts": 1800,
+      "bar": 10
+    },
+    {
+      "hpMult": 0.22,
+      "pts": 1800,
+      "bar": 11
+    },
+    {
+      "hpMult": 0.22,
+      "pts": 1800,
+      "bar": 12
+    },
+    {
+      "hpMult": 0.25,
+      "pts": 2400,
+      "bar": 13
+    },
+    {
+      "hpMult": 0.25,
+      "pts": 2400,
+      "bar": 14
+    },
+    {
+      "hpMult": 0.25,
+      "pts": 2400,
+      "bar": 15
+    },
+    {
+      "hpMult": 0.25,
+      "pts": 2400,
+      "bar": 16
+    },
+    {
+      "hpMult": 0.3,
+      "pts": 2600,
+      "bar": 17
+    },
+    {
+      "hpMult": 0.3,
+      "pts": 2600,
+      "bar": 18
+    },
+    {
+      "hpMult": 0.3,
+      "pts": 2600,
+      "bar": 19
+    },
+    {
+      "hpMult": 0.3,
+      "pts": 2600,
+      "bar": 20
+    },
+    {
+      "hpMult": 0.5,
+      "pts": 2600,
+      "bar": 21
+    },
+    {
+      "hpMult": 0.5,
+      "pts": 2600,
+      "bar": 22
+    },
+    {
+      "hpMult": 0.5,
+      "pts": 2600,
+      "bar": 23
+    },
+    {
+      "hpMult": 0.5,
+      "pts": 2700,
+      "bar": 24
+    },
+    {
+      "hpMult": 0.5,
+      "pts": 2700,
+      "bar": 25
+    },
+    {
+      "hpMult": 0.5,
+      "pts": 2700,
+      "bar": 26
+    },
+    {
+      "hpMult": 0.5,
+      "pts": 2700,
+      "bar": 27
+    },
+    {
+      "hpMult": 0.5,
+      "pts": 2700,
+      "bar": 28
+    },
+    {
+      "hpMult": 0.5,
+      "pts": 2700,
+      "bar": 29
     }
   ]
 };

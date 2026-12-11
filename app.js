@@ -27,6 +27,9 @@
   let inflationBarChart = null;
   let benchmarkChart = null;
   let debutCreepChart = null;
+  let ehpChart = null;
+  let stunChart = null;
+  let scoreCurveChart = null;
 
   function loadCustomEntries() {
     try {
@@ -144,10 +147,23 @@
       }
     }
 
+    const defVal = Number(boss.def || 952.8);
+    // Lv.70 ZZZ DEF multiplier: 794 / (794 + DEF); standard boss DEF = 952.8 => 0.4545
+    const stdMult = 794 / (794 + 952.8);
+    const bossMult = 794 / (794 + defVal);
+    const ehpFactor = stdMult / bossMult; // >1 means tankier than raw HP (high DEF), <1 means squishier (low DEF)
+
     return {
       id: boss.id,
       name: boss.name,
       era: boss.era,
+      def: defVal,
+      ehpFactor,
+      latestEhp: Math.round(latest.hp * ehpFactor),
+      stunInitial: Number(boss.stunInitial || 0),
+      stunLatest: Number(boss.stunLatest || 0),
+      anomInitial: Number(boss.anomInitial || 0),
+      anomLatest: Number(boss.anomLatest || 0),
       isCustom: Boolean(boss.isCustomBoss) || eligible.some((a) => a.isCustom),
       initialDate: first.date,
       initialHp: first.hp,
@@ -720,6 +736,197 @@
     return hpPerSec >= 1e6 ? (hpPerSec / 1e6).toFixed(2) + "M/s" : Math.round(hpPerSec / 1e3).toLocaleString("en-US") + "k/s";
   }
 
+  function exactHpFractionForDamagePoints(targetDmgPts) {
+    const bars = rawData.bossAdjustBars;
+    if (!bars || !bars.length) {
+      return { fraction: targetDmgPts >= 60000 ? 1 : Math.pow(targetDmgPts / 60000, 1.18), barNumber: 29 * (targetDmgPts / 60000) };
+    }
+    const totalMult = bars.reduce((a, b) => a + b.hpMult, 0);
+    if (targetDmgPts <= 0) return { fraction: 0, barNumber: 0 };
+    if (targetDmgPts >= 60000) return { fraction: 1, barNumber: bars.length };
+
+    let cumPts = 0;
+    let cumHp = 0;
+    for (const b of bars) {
+      if (cumPts + b.pts >= targetDmgPts) {
+        const fracInBar = (targetDmgPts - cumPts) / b.pts;
+        const hpNeededMult = cumHp + b.hpMult * fracInBar;
+        return {
+          fraction: hpNeededMult / totalMult,
+          barNumber: (b.bar - 1) + fracInBar
+        };
+      }
+      cumPts += b.pts;
+      cumHp += b.hpMult;
+    }
+    return { fraction: 1, barNumber: bars.length };
+  }
+
+  function renderMechanicsTab(rows) {
+    // 1) Raw HP vs Standard-DEF eHP grouped horizontal bar chart
+    const sortedEhp = [...rows].sort((a, b) => b.latestEhp - a.latestEhp);
+    const ehpCtx = document.getElementById("ehpChart").getContext("2d");
+    if (ehpChart) ehpChart.destroy();
+    ehpChart = new Chart(ehpCtx, {
+      type: "bar",
+      data: {
+        labels: sortedEhp.map((r) => `${r.name} (${r.def} DEF)`),
+        datasets: [
+          {
+            label: "Standard-DEF eHP (Attack / Anomaly)",
+            data: sortedEhp.map((r) => +(r.latestEhp / 1e6).toFixed(2)),
+            backgroundColor: sortedEhp.map((r) =>
+              r.def > 1200 ? "rgba(251, 113, 133, 0.85)" : r.def < 600 ? "rgba(56, 189, 248, 0.85)" : "rgba(200, 255, 61, 0.82)"
+            ),
+            borderRadius: 4
+          },
+          {
+            label: "Raw HP (Rupture / Sheer Force)",
+            data: sortedEhp.map((r) => +(r.latestHp / 1e6).toFixed(2)),
+            backgroundColor: "rgba(167, 139, 250, 0.45)",
+            borderRadius: 4
+          }
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: "#cfd9eb", font: { size: 11 } } },
+          tooltip: {
+            backgroundColor: "#0f1520",
+            borderColor: "#33415c",
+            borderWidth: 1,
+            callbacks: {
+              label(c) { return `${c.dataset.label}: ${c.raw}M HP`; }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: "rgba(255,255,255,0.06)" },
+            ticks: { color: "#93a1bc", callback: (v) => v + "M" }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: "#dce6f7", font: { size: 10.5 } }
+          }
+        }
+      }
+    });
+
+    // 2) Stun Threshold chart
+    const sortedStun = [...rows].filter((r) => r.stunLatest > 0).sort((a, b) => b.stunLatest - a.stunLatest);
+    const stunCtx = document.getElementById("stunChart").getContext("2d");
+    if (stunChart) stunChart.destroy();
+    stunChart = new Chart(stunCtx, {
+      type: "bar",
+      data: {
+        labels: sortedStun.map((r) => r.name),
+        datasets: [
+          {
+            label: "Stun / Daze Bar",
+            data: sortedStun.map((r) => Math.round(r.stunLatest)),
+            backgroundColor: sortedStun.map((r) =>
+              r.stunLatest > r.stunInitial ? "rgba(251, 113, 133, 0.88)" : r.era === "3.x" ? "rgba(245, 158, 11, 0.82)" : "rgba(56, 189, 248, 0.72)"
+            ),
+            borderRadius: 5
+          }
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label(c) {
+                const r = sortedStun[c.dataIndex];
+                const buff = r.stunLatest > r.stunInitial ? ` (buffed from ${Math.round(r.stunInitial)}!)` : "";
+                return `Stun: ${Math.round(r.stunLatest).toLocaleString()} · Anom: +${r.anomLatest}%${buff}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            min: 10000,
+            grid: { color: "rgba(255,255,255,0.06)" },
+            ticks: { color: "#93a1bc" }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: "#dce6f7", font: { size: 10 } }
+          }
+        }
+      }
+    });
+
+    // 3) Exact 29-bar score curve
+    const bars = rawData.bossAdjustBars || [];
+    const totalMult = bars.reduce((a, b) => a + b.hpMult, 0) || 8.74;
+    let cumHp = 0;
+    let cumPts = 0;
+    const pts = [{ x: 0, y: 0, bar: 0 }];
+    for (const b of bars) {
+      cumHp += b.hpMult;
+      cumPts += b.pts;
+      pts.push({ x: +((cumHp / totalMult) * 100).toFixed(2), y: cumPts, bar: b.bar });
+    }
+    const scCtx = document.getElementById("scoreCurveChart").getContext("2d");
+    if (scoreCurveChart) scoreCurveChart.destroy();
+    scoreCurveChart = new Chart(scCtx, {
+      type: "line",
+      data: {
+        datasets: [
+          {
+            label: "Damage Points vs % of Total HP Dealt",
+            data: pts,
+            borderColor: "#c8ff3d",
+            backgroundColor: "rgba(200, 255, 61, 0.12)",
+            fill: true,
+            borderWidth: 2.5,
+            pointRadius: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label(c) {
+                return `Bar ${c.raw.bar}/29: ${c.raw.x}% of Total HP → ${c.raw.y.toLocaleString()} Damage Pts`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            type: "linear",
+            min: 0,
+            max: 100,
+            grid: { color: "rgba(255,255,255,0.06)" },
+            ticks: { color: "#93a1bc", callback: (v) => v + "%" },
+            title: { display: true, text: "% of Total 1~29 HP Dealt", color: "#93a1bc" }
+          },
+          y: {
+            min: 0,
+            max: 60000,
+            grid: { color: "rgba(255,255,255,0.06)" },
+            ticks: { color: "#93a1bc", callback: (v) => (v / 1000) + "k" },
+            title: { display: true, text: "Damage Score Points", color: "#93a1bc" }
+          }
+        }
+      }
+    });
+  }
+
   function renderDebutAndDps(rows) {
     const byDebut = [...rows].sort((a, b) => a.initialDate.localeCompare(b.initialDate));
     const ctx = document.getElementById("debutCreepChart").getContext("2d");
@@ -780,27 +987,38 @@
 
     const perfPts = Number(document.getElementById("perfPointsSlider").value) || 0;
     const goalPts = Number(document.getElementById("dpsGoalSelect").value) || 20000;
+    const archetype = document.getElementById("dpsArchetypeSelect")?.value || "ehp";
     document.getElementById("perfPointsLabel").textContent = perfPts.toLocaleString("en-US");
 
-    // Normal Mode DA damage points max out at 60,000 (+ up to 5,000 performance points = 65,000).
-    // Earlier HP bars scale slightly softer (curve exponent ~1.18), so 20k-5k=15k dmg pts is ~20% of cumulative HP.
     const dmgPtsNeeded = Math.max(0, Math.min(60000, goalPts - perfPts));
-    const hpFraction = dmgPtsNeeded >= 60000 ? 1.0 : Math.pow(dmgPtsNeeded / 60000, 1.18);
+    const exact = exactHpFractionForDamagePoints(dmgPtsNeeded);
+    const zeroPerf = exactHpFractionForDamagePoints(Math.min(60000, goalPts));
+    const savedPct = zeroPerf.fraction > 0 ? ((1 - exact.fraction / zeroPerf.fraction) * 100).toFixed(1) : "0.0";
 
-    const sortedDps = [...rows].sort((a, b) => b.latestHp - a.latestHp);
+    document.getElementById("exactBarSummary").textContent =
+      `Exact boss_adjust requirement for ${goalPts.toLocaleString()} pts (${dmgPtsNeeded.toLocaleString()} dmg pts + ${perfPts.toLocaleString()} perf pts): Bar ${exact.barNumber.toFixed(1)} / 29 = ${(exact.fraction * 100).toFixed(2)}% of total HP (${perfPts > 0 ? `saving ${savedPct}% HP vs 0 perf pts` : "0 perf pts baseline"}).`;
+
+    const sortedDps = [...rows].sort((a, b) => (archetype === "ehp" ? b.latestEhp - a.latestEhp : b.latestHp - a.latestHp));
     document.getElementById("dpsTableBody").innerHTML = sortedDps
       .map((r) => {
-        const debutKillDps = r.initialHp / 180;
-        const latestKillDps = r.latestHp / 180;
-        const goalHp = r.latestHp * hpFraction;
+        const hpBasis = archetype === "ehp" ? r.latestEhp : r.latestHp;
+        const latestKillDps = hpBasis / 180;
+        const goalHp = hpBasis * exact.fraction;
         const goalDps = goalHp / 180;
         const creepMult = r.latestHp / r.initialHp;
-        const eraCls = r.era === "1.x" ? "badge-era-1" : r.era === "2.x" ? "badge-era-2" : "badge-era-3";
+        const defBadge = r.def < 600
+          ? `<span class="badge badge-era-1">476 DEF (0.73×)</span>`
+          : r.def > 1200
+            ? `<span class="badge badge-hot">1588 DEF (1.36×)</span>`
+            : `<span class="badge badge-flat">953 DEF (1.0×)</span>`;
+        const stunBadge = r.stunLatest > r.stunInitial
+          ? `<span style="color:var(--danger)">${Math.round(r.stunLatest).toLocaleString()} ↑</span>`
+          : `${Math.round(r.stunLatest).toLocaleString()}`;
         return `
         <tr>
           <td><strong>${r.name}</strong></td>
-          <td><span class="badge ${eraCls}">${r.era}</span></td>
-          <td class="num">${fmtDps(debutKillDps)}</td>
+          <td>${defBadge}</td>
+          <td class="num">${stunBadge} · +${r.anomLatest}%</td>
           <td class="num">${fmtDps(latestKillDps)}</td>
           <td class="num">${fmtMillions(goalHp)}</td>
           <td class="num" style="color:var(--zzz)"><strong>${fmtDps(goalDps)}</strong></td>
@@ -813,6 +1031,9 @@
   function exportChartPng(chartKey) {
     const map = {
       trajectory: { chart: trajectoryChart, title: `ZZZ Deadly Assault Boss HP Trajectories (Patch ${state.targetPatch})`, file: `zzz-da-trajectories-${state.targetPatch}.png` },
+      ehp:        { chart: ehpChart, title: `ZZZ DA Raw HP vs Standard-DEF Effective HP (Patch ${state.targetPatch})`, file: `zzz-da-ehp-${state.targetPatch}.png` },
+      stun:       { chart: stunChart, title: `ZZZ Deadly Assault Stun / Daze Thresholds (Patch ${state.targetPatch})`, file: `zzz-da-stun-${state.targetPatch}.png` },
+      scoreCurve: { chart: scoreCurveChart, title: `ZZZ Deadly Assault Exact 29-Bar Score Curve (boss_adjust)`, file: `zzz-da-score-curve.png` },
       debut:      { chart: debutCreepChart, title: `ZZZ Deadly Assault Debut HP Creep (Patch ${state.targetPatch})`, file: `zzz-da-debut-creep-${state.targetPatch}.png` },
       inflation:  { chart: inflationBarChart, title: `ZZZ DA Compound Monthly HP Inflation (Patch ${state.targetPatch})`, file: `zzz-da-inflation-${state.targetPatch}.png` },
       benchmark:  { chart: benchmarkChart, title: `ZZZ vs HSR Endgame Monthly HP Inflation`, file: `zzz-vs-hsr-inflation.png` }
@@ -884,6 +1105,7 @@
     renderBossChips(rows);
     renderTrajectoryChart(rows);
     renderHardMode();
+    renderMechanicsTab(rows);
     renderDebutAndDps(rows);
     renderInflationBarChart(rows);
     renderTable(rows);
@@ -992,6 +1214,7 @@
     });
     document.getElementById("perfPointsSlider").addEventListener("input", () => renderDebutAndDps(computeCohortRows()));
     document.getElementById("dpsGoalSelect").addEventListener("change", () => renderDebutAndDps(computeCohortRows()));
+    document.getElementById("dpsArchetypeSelect").addEventListener("change", () => renderDebutAndDps(computeCohortRows()));
     document.getElementById("downloadMarkdownBtn").addEventListener("click", () => {
       downloadFile(`zzz-da-patch-${state.targetPatch}.md`, document.getElementById("markdownOutput").value, "text/markdown");
     });
@@ -1083,7 +1306,7 @@
 
   async function init() {
     try {
-      const resp = await fetch("./data/powercreep-data.json");
+      const resp = await fetch("./data/powercreep-data.json?v=3", { cache: "no-store" });
       if (resp.ok) rawData = await resp.json();
     } catch {
       // file:// fallback

@@ -171,6 +171,44 @@ input[type="range"] {
   width: 150px;
 }
 
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.insight-card {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--zzz);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.insight-card.ic-cyan { border-top-color: var(--cyan); }
+.insight-card.ic-danger { border-top-color: var(--danger); }
+.insight-card.ic-amber { border-top-color: var(--amber); }
+.insight-card.ic-hsr { border-top-color: var(--hsr); }
+.ic-tag {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.insight-card h3 {
+  margin: 0 0 8px;
+  font-size: 0.96rem;
+}
+.insight-card p {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.48;
+  color: var(--muted);
+}
+.insight-card strong { color: var(--text); }
+
 .btn-danger-ghost {
   background: transparent;
   color: var(--danger);
