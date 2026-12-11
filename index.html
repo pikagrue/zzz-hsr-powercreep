@@ -18,7 +18,7 @@
         <div class="brand-badge">DA / MoC</div>
         <div>
           <h1>ZZZ &amp; HSR Boss HP Powercreep</h1>
-          <p class="subtitle">Compound monthly HP inflation analytics · seeded from your sheets + <a href="https://zzz.nanoka.cc/boss" target="_blank" rel="noopener">zzz.nanoka.cc/boss</a></p>
+          <p class="subtitle">Compound monthly HP inflation, DPS checks &amp; debut creep · live data from <a href="https://zzz.nanoka.cc/boss" target="_blank" rel="noopener">zzz.nanoka.cc/boss</a></p>
         </div>
       </div>
 
@@ -31,6 +31,7 @@
           <label for="targetPatchSelect">Current Patch</label>
           <select id="targetPatchSelect"></select>
         </div>
+        <button id="shareLinkBtn" class="btn btn-secondary" type="button">Share View</button>
         <button id="openSandboxBtn" class="btn btn-secondary" type="button">+ Test Boss Entry</button>
         <button id="quickCopyMdBtn" class="btn btn-primary" type="button">Copy Reddit MD</button>
       </div>
@@ -40,7 +41,8 @@
 
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="trajectories" role="tab" aria-selected="true">Boss HP Trajectories</button>
-      <button class="tab" data-tab="leaderboard" role="tab" aria-selected="false">Inflation Table &amp; Patch Diff</button>
+      <button class="tab" data-tab="analytics" role="tab" aria-selected="false">DPS Checks &amp; Debut Creep</button>
+      <button class="tab" data-tab="leaderboard" role="tab" aria-selected="false">Inflation Table &amp; Momentum</button>
       <button class="tab" data-tab="comparison" role="tab" aria-selected="false">ZZZ vs. HSR Benchmarks</button>
       <button class="tab" data-tab="markdown" role="tab" aria-selected="false">Reddit Markdown Studio</button>
     </nav>
@@ -63,6 +65,7 @@
                 <input type="checkbox" id="logScaleToggle" />
                 <span>Log scale</span>
               </label>
+              <button class="btn btn-secondary btn-sm export-png-btn" data-chart="trajectory" type="button">Save PNG</button>
             </div>
           </div>
 
@@ -95,7 +98,64 @@
         </div>
       </section>
 
-      <!-- TAB 2: LEADERBOARD & PATCH DIFF -->
+      <!-- TAB 2: DPS CHECKS & DEBUT HP CREEP -->
+      <section class="tab-panel" id="tab-analytics">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Debut HP Creep Over Time (Hidden Baseline Powercreep)</h2>
+              <p class="panel-desc">Even before a boss returns, brand-new Deadly Assault bosses debut at dramatically higher starting HP—from ~58M in 1.4 to 358M in 3.4.</p>
+            </div>
+            <div class="chart-toolbar">
+              <button class="btn btn-secondary btn-sm export-png-btn" data-chart="debut" type="button">Save PNG</button>
+            </div>
+          </div>
+          <div class="chart-container chart-med">
+            <canvas id="debutCreepChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Deadly Assault 180s Team DPS Check Simulator</h2>
+              <p class="panel-desc">Translates abstract boss HP into real team DPS required over the 3-minute (180s) fight for both <strong>3★ (20,000 pts)</strong> and <strong>Full Kill (65k / 100% HP)</strong>.</p>
+            </div>
+            <div class="chart-toolbar">
+              <div class="control-group">
+                <label for="perfPointsSlider">Performance Points: <strong id="perfPointsLabel">5,000</strong></label>
+                <input id="perfPointsSlider" type="range" min="0" max="5000" step="500" value="5000" />
+              </div>
+              <div class="control-group">
+                <label for="dpsGoalSelect">Goal Preset</label>
+                <select id="dpsGoalSelect">
+                  <option value="20000" selected>3★ Clear (20,000 pts)</option>
+                  <option value="40000">40,000 pts Score</option>
+                  <option value="65000">Full Boss Kill (65,000 pts)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Boss Name</th>
+                  <th>Era</th>
+                  <th class="num">Debut DPS (Kill)</th>
+                  <th class="num">Latest DPS (Kill)</th>
+                  <th class="num">Est. Goal HP</th>
+                  <th class="num">Goal Team DPS</th>
+                  <th class="num">DPS Creep vs Debut</th>
+                </tr>
+              </thead>
+              <tbody id="dpsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: LEADERBOARD & PATCH DIFF -->
       <section class="tab-panel" id="tab-leaderboard">
         <div class="panel-card">
           <div class="panel-header">
@@ -108,6 +168,7 @@
                 <input type="checkbox" id="hideZeroRateToggle" checked />
                 <span>Hide 0% / single-cycle bosses in chart</span>
               </label>
+              <button class="btn btn-secondary btn-sm export-png-btn" data-chart="inflation" type="button">Save PNG</button>
             </div>
           </div>
           <div class="chart-container chart-bar-tall">
@@ -147,6 +208,7 @@
                   <th data-sort="prevRate" class="num" id="prevRateHeader">Prev Rate</th>
                   <th data-sort="monthlyRate" class="num" id="currRateHeader">Monthly Rate</th>
                   <th data-sort="delta" class="num">Δ</th>
+                  <th data-sort="recentRate" class="num">Momentum</th>
                 </tr>
               </thead>
               <tbody id="bossTableBody"></tbody>
@@ -162,8 +224,9 @@
             <div class="panel-header">
               <div>
                 <h2>ZZZ vs. HSR Monthly HP Inflation</h2>
-                <p class="panel-desc">Compound 30-day monthly HP growth across endgame modes from your <code>ZZZ DA HP</code> and <code>HSR Inflation per Month</code> sheets.</p>
+                <p class="panel-desc">Compound 30-day monthly HP growth across endgame modes.</p>
               </div>
+              <button class="btn btn-secondary btn-sm export-png-btn" data-chart="benchmark" type="button">Save PNG</button>
             </div>
             <div class="chart-container chart-med">
               <canvas id="benchmarkChart"></canvas>

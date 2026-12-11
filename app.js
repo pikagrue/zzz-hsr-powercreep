@@ -26,6 +26,7 @@
   let trajectoryChart = null;
   let inflationBarChart = null;
   let benchmarkChart = null;
+  let debutCreepChart = null;
 
   function loadCustomEntries() {
     try {
@@ -125,6 +126,24 @@
     const pctOfInitial = ratio * 100;
     const monthlyRate = months > 0 && ratio > 0 ? (Math.pow(ratio, 1 / months) - 1) * 100 : 0;
 
+    // Recent segment momentum (last 2 appearances) vs lifetime rate
+    let recentRate = null;
+    let momentum = "single";
+    if (eligible.length >= 2) {
+      const prevApp = eligible[eligible.length - 2];
+      const segDays = daysBetween(prevApp.date, latest.date);
+      const segMonths = segDays / (rawData.meta.daysPerMonth || 30);
+      if (segMonths > 0 && prevApp.hp > 0) {
+        recentRate = (Math.pow(latest.hp / prevApp.hp, 1 / segMonths) - 1) * 100;
+        if (eligible.length >= 3) {
+          const diff = recentRate - monthlyRate;
+          momentum = diff >= 1.2 ? "accelerating" : diff <= -1.2 ? "cooling" : "steady";
+        } else {
+          momentum = "steady";
+        }
+      }
+    }
+
     return {
       id: boss.id,
       name: boss.name,
@@ -138,6 +157,8 @@
       months,
       pctOfInitial,
       monthlyRate,
+      recentRate,
+      momentum,
       appearances: eligible
     };
   }
@@ -468,6 +489,14 @@
           const cls = r.delta > 0.005 ? "delta-up" : r.delta < -0.005 ? "delta-down" : "delta-flat";
           deltaHtml = `<span class="${cls}">${sign}${r.delta.toFixed(2)}%</span>`;
         }
+        let momentumHtml = '<span class="badge badge-flat">—</span>';
+        if (r.momentum === "accelerating") {
+          momentumHtml = `<span class="badge badge-hot" title="Last segment: +${r.recentRate.toFixed(2)}%/mo">🔥 +${r.recentRate.toFixed(1)}%</span>`;
+        } else if (r.momentum === "cooling") {
+          momentumHtml = `<span class="badge badge-cool" title="Last segment: +${r.recentRate.toFixed(2)}%/mo">❄️ +${r.recentRate.toFixed(1)}%</span>`;
+        } else if (r.recentRate !== null) {
+          momentumHtml = `<span class="badge badge-flat" title="Last segment: +${r.recentRate.toFixed(2)}%/mo">Steady</span>`;
+        }
         return `
         <tr>
           <td><strong>${r.name}</strong>${r.isCustom ? '<span class="badge badge-custom">CUSTOM</span>' : ""}</td>
@@ -481,6 +510,7 @@
           <td class="num">${r.prevRate !== null ? fmtPct(r.prevRate) : "—"}</td>
           <td class="num"><span class="badge ${rateCls}">${fmtPct(r.monthlyRate)}</span></td>
           <td class="num">${deltaHtml}</td>
+          <td class="num">${momentumHtml}</td>
         </tr>`;
       })
       .join("");
@@ -686,6 +716,159 @@
     showToast._t = setTimeout(() => el.classList.add("hidden"), 2400);
   }
 
+  function fmtDps(hpPerSec) {
+    return hpPerSec >= 1e6 ? (hpPerSec / 1e6).toFixed(2) + "M/s" : Math.round(hpPerSec / 1e3).toLocaleString("en-US") + "k/s";
+  }
+
+  function renderDebutAndDps(rows) {
+    const byDebut = [...rows].sort((a, b) => a.initialDate.localeCompare(b.initialDate));
+    const ctx = document.getElementById("debutCreepChart").getContext("2d");
+    if (debutCreepChart) debutCreepChart.destroy();
+
+    const eraColor = (era) => (era === "1.x" ? "#38bdf8" : era === "2.x" ? "#a78bfa" : "#c8ff3d");
+
+    debutCreepChart = new Chart(ctx, {
+      type: "scatter",
+      data: {
+        datasets: [
+          {
+            label: "Boss Debut HP (Normal Mode 1~29)",
+            data: byDebut.map((r) => ({ x: r.initialDate, y: +(r.initialHp / 1e6).toFixed(2), name: r.name, era: r.era, rawHp: r.initialHp })),
+            backgroundColor: byDebut.map((r) => eraColor(r.era)),
+            pointBorderColor: "#0b0e14",
+            borderWidth: 1.5,
+            pointRadius: 7,
+            pointHoverRadius: 9,
+            showLine: true,
+            borderColor: "rgba(200, 255, 61, 0.35)",
+            tension: 0.25
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#0f1520",
+            borderColor: "#33415c",
+            borderWidth: 1,
+            callbacks: {
+              label(c) {
+                const pt = c.raw;
+                return `${pt.name} (${pt.era} debut ${pt.x}): ${fmtMillions(pt.rawHp)} (${fmtNum(pt.rawHp)} HP)`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            type: "time",
+            time: { unit: "month" },
+            grid: { color: "rgba(255,255,255,0.05)" },
+            ticks: { color: "#93a1bc" }
+          },
+          y: {
+            grid: { color: "rgba(255,255,255,0.06)" },
+            ticks: { color: "#93a1bc", callback: (v) => v + "M" },
+            title: { display: true, text: "Boss Debut HP (Millions)", color: "#93a1bc" }
+          }
+        }
+      }
+    });
+
+    const perfPts = Number(document.getElementById("perfPointsSlider").value) || 0;
+    const goalPts = Number(document.getElementById("dpsGoalSelect").value) || 20000;
+    document.getElementById("perfPointsLabel").textContent = perfPts.toLocaleString("en-US");
+
+    // Normal Mode DA damage points max out at 60,000 (+ up to 5,000 performance points = 65,000).
+    // Earlier HP bars scale slightly softer (curve exponent ~1.18), so 20k-5k=15k dmg pts is ~20% of cumulative HP.
+    const dmgPtsNeeded = Math.max(0, Math.min(60000, goalPts - perfPts));
+    const hpFraction = dmgPtsNeeded >= 60000 ? 1.0 : Math.pow(dmgPtsNeeded / 60000, 1.18);
+
+    const sortedDps = [...rows].sort((a, b) => b.latestHp - a.latestHp);
+    document.getElementById("dpsTableBody").innerHTML = sortedDps
+      .map((r) => {
+        const debutKillDps = r.initialHp / 180;
+        const latestKillDps = r.latestHp / 180;
+        const goalHp = r.latestHp * hpFraction;
+        const goalDps = goalHp / 180;
+        const creepMult = r.latestHp / r.initialHp;
+        const eraCls = r.era === "1.x" ? "badge-era-1" : r.era === "2.x" ? "badge-era-2" : "badge-era-3";
+        return `
+        <tr>
+          <td><strong>${r.name}</strong></td>
+          <td><span class="badge ${eraCls}">${r.era}</span></td>
+          <td class="num">${fmtDps(debutKillDps)}</td>
+          <td class="num">${fmtDps(latestKillDps)}</td>
+          <td class="num">${fmtMillions(goalHp)}</td>
+          <td class="num" style="color:var(--zzz)"><strong>${fmtDps(goalDps)}</strong></td>
+          <td class="num">${creepMult.toFixed(2)}×</td>
+        </tr>`;
+      })
+      .join("");
+  }
+
+  function exportChartPng(chartKey) {
+    const map = {
+      trajectory: { chart: trajectoryChart, title: `ZZZ Deadly Assault Boss HP Trajectories (Patch ${state.targetPatch})`, file: `zzz-da-trajectories-${state.targetPatch}.png` },
+      debut:      { chart: debutCreepChart, title: `ZZZ Deadly Assault Debut HP Creep (Patch ${state.targetPatch})`, file: `zzz-da-debut-creep-${state.targetPatch}.png` },
+      inflation:  { chart: inflationBarChart, title: `ZZZ DA Compound Monthly HP Inflation (Patch ${state.targetPatch})`, file: `zzz-da-inflation-${state.targetPatch}.png` },
+      benchmark:  { chart: benchmarkChart, title: `ZZZ vs HSR Endgame Monthly HP Inflation`, file: `zzz-vs-hsr-inflation.png` }
+    };
+    const item = map[chartKey];
+    if (!item || !item.chart) return;
+
+    const src = item.chart.canvas;
+    const pad = 28;
+    const headerH = 54;
+    const out = document.createElement("canvas");
+    out.width = src.width + pad * 2;
+    out.height = src.height + pad * 2 + headerH;
+    const ctx = out.getContext("2d");
+
+    ctx.fillStyle = "#0b0e14";
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.fillStyle = "#eef2f9";
+    ctx.font = "bold 20px Inter, sans-serif";
+    ctx.fillText(item.title, pad, pad + 22);
+    ctx.fillStyle = "#93a1bc";
+    ctx.font = "13px JetBrains Mono, monospace";
+    ctx.fillText(`Source: zzz.nanoka.cc/boss · Updated ${rawData.meta.lastUpdated} · pikagrue.github.io/zzz-hsr-powercreep`, pad, pad + 42);
+    ctx.drawImage(src, pad, pad + headerH);
+
+    const a = document.createElement("a");
+    a.href = out.toDataURL("image/png");
+    a.download = item.file;
+    a.click();
+    showToast(`Saved ${item.file}`);
+  }
+
+  function syncUrlFromState() {
+    const activeTab = document.querySelector(".tab.active")?.dataset.tab || "trajectories";
+    const params = new URLSearchParams();
+    params.set("tab", activeTab);
+    params.set("patch", state.targetPatch);
+    params.set("compare", state.comparePatch);
+    if (state.activePreset) params.set("preset", state.activePreset);
+    if (state.metric !== "hp") params.set("metric", state.metric);
+    return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+  }
+
+  function applyUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("patch")) state.targetPatch = params.get("patch");
+    if (params.get("compare")) state.comparePatch = params.get("compare");
+    if (params.get("preset")) state.activePreset = params.get("preset");
+    if (params.get("metric") === "pct") state.metric = "pct";
+    const tab = params.get("tab");
+    if (tab && document.getElementById("tab-" + tab)) {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tab));
+    }
+  }
+
   function renderAll() {
     const bosses = getMergedBosses();
     const patches = getAllPatches(bosses);
@@ -701,6 +884,7 @@
     renderBossChips(rows);
     renderTrajectoryChart(rows);
     renderHardMode();
+    renderDebutAndDps(rows);
     renderInflationBarChart(rows);
     renderTable(rows);
     renderBenchmarks(rows);
@@ -796,6 +980,18 @@
 
     document.getElementById("quickCopyMdBtn").addEventListener("click", copyMd);
     document.getElementById("copyMarkdownBtn").addEventListener("click", copyMd);
+    document.getElementById("shareLinkBtn").addEventListener("click", () => {
+      const link = syncUrlFromState();
+      navigator.clipboard.writeText(link).then(
+        () => showToast("Shareable view link copied!"),
+        () => showToast(link)
+      );
+    });
+    document.querySelectorAll(".export-png-btn").forEach((btn) => {
+      btn.addEventListener("click", () => exportChartPng(btn.dataset.chart));
+    });
+    document.getElementById("perfPointsSlider").addEventListener("input", () => renderDebutAndDps(computeCohortRows()));
+    document.getElementById("dpsGoalSelect").addEventListener("change", () => renderDebutAndDps(computeCohortRows()));
     document.getElementById("downloadMarkdownBtn").addEventListener("click", () => {
       downloadFile(`zzz-da-patch-${state.targetPatch}.md`, document.getElementById("markdownOutput").value, "text/markdown");
     });
@@ -902,6 +1098,7 @@
 
     state.targetPatch = rawData.meta.latestPatch || "3.4";
     state.comparePatch = rawData.meta.previousPatch || "3.3";
+    applyUrlParams();
     bindEvents();
     renderAll();
   }

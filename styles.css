@@ -161,6 +161,16 @@ select:focus, input:focus {
   border-color: #465778;
 }
 
+.btn-sm {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+input[type="range"] {
+  accent-color: var(--zzz);
+  width: 150px;
+}
+
 .btn-danger-ghost {
   background: transparent;
   color: var(--danger);
