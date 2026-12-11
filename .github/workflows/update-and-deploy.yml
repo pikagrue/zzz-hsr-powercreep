@@ -1,0 +1,56 @@
+name: Update ZZZ Data & Deploy Pages
+
+on:
+  schedule:
+    # Runs every Friday at 12:00 UTC (Deadly Assault resets Fridays)
+    - cron: "0 12 * * 5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  update-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Update ZZZ Deadly Assault data from static.nanoka.cc
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: pwsh ./scripts/update-zzz-data.ps1
+
+      - name: Commit updated data if changed
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/powercreep-data.json data/powercreep-data.js
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: auto-update ZZZ DA HP data from static.nanoka.cc"
+            git push
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZZZ &amp; HSR Boss HP Powercreep Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">DA / MoC</div>
+        <div>
+          <h1>ZZZ &amp; HSR Boss HP Powercreep</h1>
+          <p class="subtitle">Compound monthly HP inflation analytics · seeded from your sheets + <a href="https://zzz.nanoka.cc/boss" target="_blank" rel="noopener">zzz.nanoka.cc/boss</a></p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="control-group">
+          <label for="comparePatchSelect">Compare Patch</label>
+          <select id="comparePatchSelect"></select>
+        </div>
+        <div class="control-group">
+          <label for="targetPatchSelect">Current Patch</label>
+          <select id="targetPatchSelect"></select>
+        </div>
+        <button id="openSandboxBtn" class="btn btn-secondary" type="button">+ Test Boss Entry</button>
+        <button id="quickCopyMdBtn" class="btn btn-primary" type="button">Copy Reddit MD</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="trajectories" role="tab" aria-selected="true">Boss HP Trajectories</button>
+      <button class="tab" data-tab="leaderboard" role="tab" aria-selected="false">Inflation Table &amp; Patch Diff</button>
+      <button class="tab" data-tab="comparison" role="tab" aria-selected="false">ZZZ vs. HSR Benchmarks</button>
+      <button class="tab" data-tab="markdown" role="tab" aria-selected="false">Reddit Markdown Studio</button>
+    </nav>
+
+    <main>
+      <!-- TAB 1: TRAJECTORIES -->
+      <section class="tab-panel active" id="tab-trajectories">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Deadly Assault Boss HP Trajectories</h2>
+              <p class="panel-desc">Track cumulative Normal Mode (1~29, 8.74× base) HP across cycles. Click any boss chip below to toggle curves.</p>
+            </div>
+            <div class="chart-toolbar">
+              <div class="segmented" id="metricToggle">
+                <button class="seg-btn active" data-metric="hp" type="button">Raw HP (M)</button>
+                <button class="seg-btn" data-metric="pct" type="button">% of Initial</button>
+              </div>
+              <label class="toggle-inline">
+                <input type="checkbox" id="logScaleToggle" />
+                <span>Log scale</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="preset-bar" id="presetBar">
+            <span class="preset-label">Presets:</span>
+            <button class="chip-btn active" data-preset="top6" type="button">Top 6 Multi-Cycle</button>
+            <button class="chip-btn" data-preset="era1" type="button">1.x Classics</button>
+            <button class="chip-btn" data-preset="era2" type="button">2.x Miasma Era</button>
+            <button class="chip-btn" data-preset="era3" type="button">3.x New Bosses</button>
+            <button class="chip-btn" data-preset="outliers" type="button">Fastest Inflating (&gt;6%/mo)</button>
+            <button class="chip-btn" data-preset="all" type="button">All Bosses</button>
+            <button class="chip-btn" data-preset="none" type="button">Clear</button>
+          </div>
+
+          <div class="chart-container chart-tall">
+            <canvas id="trajectoryChart"></canvas>
+          </div>
+
+          <div class="boss-chips" id="bossChips"></div>
+        </div>
+
+        <div class="panel-card hard-mode-card">
+          <div class="panel-header">
+            <div>
+              <h3>Hard Mode Snapshots (Lv.24 · 1~24 Cumulative = 15.80× Base HP)</h3>
+              <p class="panel-desc">Live &amp; upcoming Hard Mode Deadly Assault boss totals directly from <code>static.nanoka.cc</code>.</p>
+            </div>
+          </div>
+          <div class="hard-mode-grid" id="hardModeGrid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LEADERBOARD & PATCH DIFF -->
+      <section class="tab-panel" id="tab-leaderboard">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Compound Monthly HP Inflation Rate by Boss</h2>
+              <p class="panel-desc">Formula: <code>(Latest HP / Initial HP) ^ (1 / (Days / 30)) - 1</code>. Bosses with ≥2 distinct cycles are ranked against the cohort median.</p>
+            </div>
+            <div class="chart-toolbar">
+              <label class="toggle-inline">
+                <input type="checkbox" id="hideZeroRateToggle" checked />
+                <span>Hide 0% / single-cycle bosses in chart</span>
+              </label>
+            </div>
+          </div>
+          <div class="chart-container chart-bar-tall">
+            <canvas id="inflationBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Full Boss Inflation Ledger</h2>
+              <p class="panel-desc">Click any column header to sort. Patch delta shows change in monthly rate from compare patch to current patch.</p>
+            </div>
+            <div class="chart-toolbar">
+              <input id="bossSearchInput" class="search-input" type="search" placeholder="Filter boss name..." />
+              <select id="eraFilterSelect">
+                <option value="all">All Eras</option>
+                <option value="1.x">1.x Era</option>
+                <option value="2.x">2.x Era</option>
+                <option value="3.x">3.x Era</option>
+              </select>
+              <button id="exportCsvBtn" class="btn btn-secondary" type="button">Export CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="bossTable">
+              <thead>
+                <tr>
+                  <th data-sort="name">Boss Name</th>
+                  <th data-sort="era">Era</th>
+                  <th data-sort="initialDate">Initial Date</th>
+                  <th data-sort="initialHp" class="num">Initial HP</th>
+                  <th data-sort="latestDate">Latest Date</th>
+                  <th data-sort="latestHp" class="num">Latest HP</th>
+                  <th data-sort="pctOfInitial" class="num">% of Initial</th>
+                  <th data-sort="months" class="num">Months (30d)</th>
+                  <th data-sort="prevRate" class="num" id="prevRateHeader">Prev Rate</th>
+                  <th data-sort="monthlyRate" class="num" id="currRateHeader">Monthly Rate</th>
+                  <th data-sort="delta" class="num">Δ</th>
+                </tr>
+              </thead>
+              <tbody id="bossTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ZZZ VS HSR BENCHMARKS -->
+      <section class="tab-panel" id="tab-comparison">
+        <div class="two-col">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>ZZZ vs. HSR Monthly HP Inflation</h2>
+                <p class="panel-desc">Compound 30-day monthly HP growth across endgame modes from your <code>ZZZ DA HP</code> and <code>HSR Inflation per Month</code> sheets.</p>
+              </div>
+            </div>
+            <div class="chart-container chart-med">
+              <canvas id="benchmarkChart"></canvas>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Compound Powercreep Projector</h2>
+                <p class="panel-desc">Estimate HP doubling time and future boss HP at any monthly inflation rate.</p>
+              </div>
+            </div>
+            <div class="calc-grid">
+              <div class="field">
+                <label for="calcBossPreset">Load Boss or Mode Preset</label>
+                <select id="calcBossPreset"></select>
+              </div>
+              <div class="field">
+                <label for="calcBaseHp">Starting HP</label>
+                <input id="calcBaseHp" type="number" step="1000000" value="250920039" />
+              </div>
+              <div class="field">
+                <label for="calcMonthlyRate">Monthly Inflation Rate (%)</label>
+                <input id="calcMonthlyRate" type="number" step="0.1" value="6.22" />
+              </div>
+              <div class="field">
+                <label for="calcMonths">Projection Horizon (Months)</label>
+                <input id="calcMonths" type="number" min="1" max="36" value="12" />
+              </div>
+            </div>
+            <div class="calc-results" id="calcResults"></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Benchmark Breakdown</h2>
+              <p class="panel-desc">All recorded HSR MoC, Apocalyptic Shadow, Pure Fiction, and ZZZ Shiyu Defense windows alongside live ZZZ DA median &amp; max.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Game</th>
+                  <th>Mode &amp; Patch Window</th>
+                  <th class="num">Months (30d)</th>
+                  <th class="num">Total HP % of Start</th>
+                  <th class="num">Monthly Inflation</th>
+                  <th class="num">Doubling Time</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="benchmarkTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: REDDIT MARKDOWN STUDIO -->
+      <section class="tab-panel" id="tab-markdown">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Reddit Markdown Table Generator</h2>
+              <p class="panel-desc">Matches your exact <code>DA Bosses X.Y for Markdown</code> sheet format, with optional methodology + HSR comparison section.</p>
+            </div>
+            <div class="chart-toolbar">
+              <label class="toggle-inline">
+                <input type="checkbox" id="mdIncludeIntro" checked />
+                <span>Include Intro &amp; HSR Comparison</span>
+              </label>
+              <select id="mdSortSelect">
+                <option value="initialDate">Sort: Initial Appearance</option>
+                <option value="monthlyRate">Sort: Highest Monthly Rate</option>
+                <option value="pctOfInitial">Sort: Highest % of Initial</option>
+                <option value="latestHp">Sort: Highest Latest HP</option>
+              </select>
+              <button id="copyMarkdownBtn" class="btn btn-primary" type="button">Copy Markdown</button>
+              <button id="downloadMarkdownBtn" class="btn btn-secondary" type="button">Download .md</button>
+            </div>
+          </div>
+
+          <textarea id="markdownOutput" class="md-editor" spellcheck="false"></textarea>
+          <p class="hint-text" id="mdStatusText">Ready to paste into Reddit Markdown editor.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Data updated: <strong id="lastUpdatedLabel">—</strong> · Run <code>pwsh ./scripts/update-zzz-data.ps1</code> to pull latest cycles from <code>static.nanoka.cc</code>.</span>
+      <span id="customEntryStatus"></span>
+    </footer>
+  </div>
+
+  <!-- MODAL: CUSTOM / BETA BOSS SANDBOX -->
+  <div class="modal-backdrop hidden" id="sandboxModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Test Custom / Leaked Boss Cycle</h3>
+        <button id="closeSandboxBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="panel-desc">Add a hypothetical or beta appearance (stored only in your browser's localStorage) to preview its inflation impact immediately.</p>
+      <form id="sandboxForm" class="modal-form">
+        <div class="field">
+          <label for="sbBossSelect">Existing Boss (or choose "New Boss")</label>
+          <select id="sbBossSelect"></select>
+        </div>
+        <div class="field hidden" id="sbNewNameWrap">
+          <label for="sbNewName">New Boss Name</label>
+          <input id="sbNewName" type="text" placeholder="e.g. Miasma Overlord" />
+        </div>
+        <div class="two-col-tight">
+          <div class="field">
+            <label for="sbDate">Appearance Date</label>
+            <input id="sbDate" type="date" value="2027-01-15" required />
+          </div>
+          <div class="field">
+            <label for="sbPatch">Patch</label>
+            <input id="sbPatch" type="text" value="3.5" required />
+          </div>
+        </div>
+        <div class="two-col-tight">
+          <div class="field">
+            <label for="sbInputMode">HP Input Mode</label>
+            <select id="sbInputMode">
+              <option value="total">Cumulative 1~29 Total HP</option>
+              <option value="base">Nanoka Base stats.hp (× 8.74)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sbHp">HP Value</label>
+            <input id="sbHp" type="number" step="1" placeholder="e.g. 295000000" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="clearCustomEntriesBtn" class="btn btn-danger-ghost" type="button">Reset Custom Entries</button>
+          <div class="spacer"></div>
+          <button id="cancelSandboxBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add Appearance</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="./data/powercreep-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
