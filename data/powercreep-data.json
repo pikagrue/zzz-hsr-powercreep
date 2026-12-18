@@ -1,6 +1,6 @@
 {
   "meta": {
-    "lastUpdated": "2026-12-12",
+    "lastUpdated": "2026-12-18",
     "latestPatch": "3.4",
     "previousPatch": "3.3",
     "source": "zzz.nanoka.cc/boss + historical ZZZ DA & HSR endgame dataset",
@@ -936,27 +936,27 @@
   ],
   "hardModeSnapshots": [
     {
-      "seasonId": 690511,
-      "period": "2026-12-02 ~ 2026-12-18",
-      "bossName": "Integrated - Kusarikku",
-      "baseHp": 38858029.74,
-      "totalHp": 613956869,
-      "weakness": "Fire"
-    },
-    {
-      "seasonId": 690521,
-      "period": "2026-12-18 ~ 2027-01-01",
-      "bossName": "Integrated - Girtablullu - Stagnant Aberrant",
+      "seasonId": 690531,
+      "period": "2026-12-18 (Season 690531)",
+      "bossName": "Integrated - Stagnant Aberrant",
       "baseHp": 40613317.38,
       "totalHp": 641690415,
       "weakness": "TBD"
     },
     {
-      "seasonId": 690531,
-      "period": "2027-01-01 ~ 2027-01-15",
-      "bossName": "Integrated - Girtablullu - Stagnant Aberrant",
+      "seasonId": 690521,
+      "period": "2026-12-18 (Season 690521)",
+      "bossName": "Integrated - Stagnant Aberrant",
       "baseHp": 40613317.38,
       "totalHp": 641690415,
+      "weakness": "TBD"
+    },
+    {
+      "seasonId": 690511,
+      "period": "2026-12-18 (Season 690511)",
+      "bossName": "Integrated - Kusarikku",
+      "baseHp": 38858029.74,
+      "totalHp": 613956870,
       "weakness": "TBD"
     }
   ],
