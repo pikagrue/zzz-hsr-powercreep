@@ -1,7 +1,7 @@
 // Auto-generated from data/powercreep-data.json so index.html works over file:// as well as HTTP.
 window.__POWERCREEP_DATA__ = {
   "meta": {
-    "lastUpdated": "2026-12-25",
+    "lastUpdated": "2027-01-01",
     "latestPatch": "3.4",
     "previousPatch": "3.3",
     "source": "zzz.nanoka.cc/boss + historical ZZZ DA & HSR endgame dataset",
@@ -937,8 +937,16 @@ window.__POWERCREEP_DATA__ = {
   ],
   "hardModeSnapshots": [
     {
+      "seasonId": 690531,
+      "period": "2027-01-01 (Season 690531)",
+      "bossName": "Integrated - Stagnant Aberrant",
+      "baseHp": 40613317.38,
+      "totalHp": 641690415,
+      "weakness": "TBD"
+    },
+    {
       "seasonId": 690521,
-      "period": "2026-12-25 (Season 690521)",
+      "period": "2027-01-01 (Season 690521)",
       "bossName": "Integrated - Stagnant Aberrant",
       "baseHp": 40613317.38,
       "totalHp": 641690415,
@@ -946,18 +954,10 @@ window.__POWERCREEP_DATA__ = {
     },
     {
       "seasonId": 690511,
-      "period": "2026-12-25 (Season 690511)",
+      "period": "2027-01-01 (Season 690511)",
       "bossName": "Integrated - Kusarikku",
       "baseHp": 38858029.74,
       "totalHp": 613956870,
-      "weakness": "TBD"
-    },
-    {
-      "seasonId": 690531,
-      "period": "2026-12-25 (Season 690531)",
-      "bossName": "Integrated - Stagnant Aberrant",
-      "baseHp": 40613317.38,
-      "totalHp": 641690415,
       "weakness": "TBD"
     }
   ],
